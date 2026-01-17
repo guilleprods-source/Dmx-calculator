@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>DMX Calculator - Guilleprods</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body{
+  font-family:Arial,sans-serif;
+  background:#0f0f0f;
+  color:#fff;
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+  padding:60px 20px 20px;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.container{
+  width:600px;
+  max-width: 100%;
+  background:#1c1c1c;
+  border-radius:14px;
+  padding:20px;
+}
+
+/* ===== LOGO ===== */
+.logo {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  width: 60px;
+  height: auto;
+  z-index: 1000;
+}
+
+/* ===== MODE SWITCH ===== */
+.mode-switch{
+  position:fixed;
+  top:15px;
+  right:15px;
+  width:84px;
+  height:38px;
+  background:#333;
+  border-radius:20px;
+  cursor:pointer;
+  z-index: 999;
+}
+.mode-switch .labels{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  height:100%;
+  align-items:center;
+  text-align:center;
+  font-size:18px;
+  pointer-events:none;
+}
+.knob{
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:rgba(33,150,243,0.3);
+  transition:.25s;
+}
+body.pro .knob{
+  transform: translateX(46px);
+  background:rgba(0,255,224,0.3);
+  box-shadow:0 0 10px #00ffe0;
+}
+
+/* ===== FORM ===== */
+label{display:block;margin-top:10px;}
+input,select,button{
+  width:100%;
+  padding:10px;
+  margin-top:6px;
+  border:none;
+  border-radius:8px;
+  font-size:16px;
+}
+button{background:#2196f3;color:#fff;cursor:pointer;margin-top:10px;}
+button:hover{opacity:0.9;}
+body.pro button{
+  background:linear-gradient(145deg,#00ffe0,#00bfa5);
+}
+
+/* ===== NAME + EMOJI ===== */
+.name-row{display:flex;gap:8px;}
+.name-row input{flex:1;}
+.emoji-select{width:90px;font-size:18px}
+
+/* ===== PRO VISUAL ===== */
+.display{
+  background:#020;
+  color:#0f0;
+  font-family:monospace;
+  font-size:30px;
+  text-align:center;
+  padding:8px;
+  border-radius:6px;
+  margin-top:10px;
+}
+.dips{
+  display:grid;
+  grid-template-columns:repeat(9,1fr);
+  gap:6px;
+  margin-top:10px;
+}
+.dip{
+  background:#222;
+  border-radius:4px;
+  text-align:center;
+  font-size:12px;
+  padding:4px;
+}
+.switch{
+  height:32px;
+  background:#111;
+  border-radius:4px;
+  position:relative;
+  margin-top:4px;
+}
+.switch::after{
+  content:"";
+  position:absolute;
+  width:100%;
+  height:50%;
+  background:#555;
+  bottom:0;
+  border-radius:0 0 4px 4px;
+}
+.on .switch::after{
+  top:0;
+  bottom: auto;
+  background:#00ff88;
+  border-radius:4px 4px 0 0;
+}
+
+/* ===== PRO EXTRA ===== */
+.pro-extra{
+  display:none;
+  background:#111;
+  border-radius:10px;
+  padding:10px;
+  margin-top:8px;
+}
+
+/* ===== LIST ===== */
+.list{
+  background:#111;
+  padding:10px;
+  border-radius:10px;
+  margin-top:12px;
+  display:none;
+  overflow-x: auto;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,td{
+  border:1px solid #444;
+  padding:6px;
+  text-align: left;
+}
+th{background:#222}
+
+/* ===== HELP ===== */
+.help-btn{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  width:42px;
+  height:42px;
+  background:#2196f3;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  font-size:20px;
+  z-index: 999;
+}
+.help-btn:hover{
+  opacity:0.9;
+}
+.help-box{
+  position:absolute;
+  bottom:50px;
+  right:0;
+  width:300px;
+  background:#111;
+  border:1px solid #333;
+  border-radius:10px;
+  padding:12px;
+  font-size:14px;
+  display:none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+}
+
+/* ===== FOOTER ===== */
+footer {
+  width: 100%;
+  text-align: center;
+  padding: 15px;
+  background: #111;
+  color: #fff;
+  font-size: 14px;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body class="simple">
+
+<img src="https://static.wixstatic.com/media/152744_879359173d0e4c61b6f8e9a4a089739d~mv2.png/v1/fill/w_214,h_214,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/152744_879359173d0e4c61b6f8e9a4a089739d~mv2.png" alt="Logo Guilleprods" class="logo">
+
+<div class="mode-switch" onclick="toggleMode()">
+  <div class="labels"><span>🧩</span><span>⚡</span></div>
+  <div class="knob"></div>
+</div>
+
+<main>
+<div class="container">
+<h2>DMX Calculator</h2>
+
+<label>Nombre del foco</label>
+<div class="name-row">
+  <input id="name" placeholder="PAR LED">
+  <select id="emoji" class="emoji-select">
+    <option value="">—</option>
+    <option>🔴</option><option>🟢</option><option>🔵</option>
+    <option>🟡</option><option>🟣</option><option>⚪</option><option>⚫</option>
+    <option>🌈</option><option>⚡</option><option>🔥</option><option>✨</option>
+    <option>🎛️</option><option>🎚️</option><option>💡</option>
+  </select>
+</div>
+
+<div id="proOptions" style="display:none;">
+  <label>Direccionamiento</label>
+  <select id="addrType">
+    <option value="pantalla">Pantalla</option>
+    <option value="dip">DIP Switch</option>
+  </select>
+
+  <div class="display" id="display">A001</div>
+  <div class="dips" id="dips"></div>
+
+  <button onclick="toggleExtra()">➕ Opciones avanzadas</button>
+  <div class="pro-extra" id="extraBox">
+    <label>Tipo de foco</label>
+    <select id="fixtureType">
+      <option value="">—</option>
+      <option>Foco RGB</option>
+      <option>Foco RGBW</option>
+      <option>Cabeza móvil Wash</option>
+      <option>Cabeza móvil Spot</option>
+      <option>Cabeza móvil Beam</option>
+      <option>Láser</option>
+      <option>Barra RGB</option>
+      <option>Matrix</option>
+      <option>Cegadora</option>
+      <option>Dimmer 1 canal</option>
+      <option>Dimmer 4 canales</option>
+      <option>Tira LED</option>
+    </select>
+
+    <label>Cantidad</label>
+    <input type="number" id="qty" min="1" value="1">
+  </div>
+</div>
+
+<label>Dirección DMX</label>
+<input type="number" id="addr" value="1" min="1" max="512">
+
+<label>Canales</label>
+<input type="number" id="ch" value="7" min="1">
+
+<button onclick="addFixture()">➕ Agregar foco</button>
+<button onclick="toggleList()">📋 Ver lista</button>
+<button onclick="downloadPDF()">⬇ Descargar PDF</button>
+
+<div class="list" id="list"></div>
+</div>
+</main>
+
+<div class="help-btn" onclick="toggleHelp()">❓
+  <div class="help-box" id="helpBox">
+    <b>Modo SIMPLE</b><br>
+    Añade focos rápido.<br><br>
+    <b>Modo PRO</b><br>
+    Visualiza pantalla DMX o DIP Switch.<br><br>
+    <b>Uso</b><br>
+    1️⃣ Nombre + emoji (opcional)<br>
+    2️⃣ Dirección y canales<br>
+    3️⃣ Opciones avanzadas solo si las necesitas<br>
+    4️⃣ Exporta PDF limpio
+  </div>
+</div>
+
+<footer>
+  © 2026 todos los derechos reservados · guilleprods
+</footer>
+
+<script>
+const { jsPDF } = window.jspdf;
+const dipValues=[1,2,4,8,16,32,64,128,256];
+let fixtures=[];
+let mode="simple";
+
+const addr=document.getElementById("addr");
+const display=document.getElementById("display");
+const dips=document.getElementById("dips");
+
+dipValues.forEach((v,i)=>{
+  const d=document.createElement("div");
+  d.className="dip";
+  d.innerHTML=`${i+1}<br>${v}<div class="switch"></div>`;
+  dips.appendChild(d);
+});
+
+function toggleMode(){
+  mode=mode==="simple"?"pro":"simple";
+  document.body.className=mode;
+  document.getElementById("proOptions").style.display=mode==="pro"?"block":"none";
+  updateVisual();
+}
+
+function toggleExtra(){
+  const b=document.getElementById("extraBox");
+  b.style.display=b.style.display==="block"?"none":"block";
+}
+
+function toggleHelp(){
+  const h=document.getElementById("helpBox");
+  h.style.display=h.style.display==="block"?"none":"block";
+}
+
+function updateVisual(){
+  if(mode!=="pro")return;
+  const a=+addr.value;
+  display.textContent="A"+a.toString().padStart(3,"0");
+  const isDip=document.getElementById("addrType").value==="dip";
+  display.style.display=isDip?"none":"block";
+  dips.style.display=isDip?"grid":"none";
+
+  let v=a;
+  document.querySelectorAll(".dip").forEach(d=>d.classList.remove("on"));
+  for(let i=dipValues.length-1;i>=0;i--){
+    if(v>=dipValues[i]){
+      document.querySelectorAll(".dip")[i].classList.add("on");
+      v-=dipValues[i];
+    }
+  }
+}
+
+addr.addEventListener("input",updateVisual);
+document.getElementById("addrType").addEventListener("change",updateVisual);
+
+function addFixture(){
+  const name=document.getElementById("name").value||"Foco";
+  const emoji=document.getElementById("emoji").value;
+  const type=document.getElementById("fixtureType").value||"-";
+  const qty=document.getElementById("extraBox").style.display==="block"?+document.getElementById("qty").value:1;
+  const ch=+document.getElementById("ch").value;
+  let start=+addr.value;
+
+  for(let i=0;i<qty;i++){
+    let addrInfo="";
+    if(mode==="pro"){
+      if(document.getElementById("addrType").value==="pantalla"){
+        addrInfo="Pantalla A"+start.toString().padStart(3,"0");
+      }else{
+        let on=[],v=start;
+        for(let j=dipValues.length-1;j>=0;j--){
+          if(v>=dipValues[j]){on.push(j+1);v-=dipValues[j];}
+        }
+        addrInfo="DIP "+on.join(",");
+      }
+    }
+    fixtures.push({emoji,name,type,start,ch,addrInfo});
+    start+=ch;
+  }
+  addr.value=start;
+  updateVisual();
+  renderList();
+}
+
+function renderList(){
+  let html="<table><tr><th>Foco</th><th>Tipo</th><th>Inicio</th><th>Canales</th><th>Direccionamiento</th></tr>";
+  fixtures.forEach(f=>{
+    html+=`<tr>
+      <td>${f.emoji?f.emoji+" ":""}${f.name}</td>
+      <td>${f.type}</td>
+      <td>${f.start}</td>
+      <td>${f.ch}</td>
+      <td>${f.addrInfo}</td>
+    </tr>`;
+  });
+  html+="</table>";
+  document.getElementById("list").innerHTML=html;
+}
+
+function toggleList(){
+  const l=document.getElementById("list");
+  l.style.display=l.style.display==="block"?"none":"block";
+}
+
+function downloadPDF(){
+  const pdf=new jsPDF();
+  let y=15;
+  pdf.setFontSize(16);
+  pdf.text("Lista DMX - Guilleprods",10,y);
+  y+=10;
+  pdf.setFontSize(10);
+  fixtures.forEach(f=>{
+    if(y > 270){
+      pdf.addPage();
+      y=15;
+    }
+    pdf.setFont(undefined, 'bold');
+    pdf.text(`${f.name} (${f.type})`,10,y); y+=6;
+    pdf.setFont(undefined, 'normal');
+    pdf.text(`Inicio: ${f.start} | Canales: ${f.ch}`,10,y); y+=6;
+    if(f.addrInfo){
+      pdf.text(`Direccionamiento: ${f.addrInfo}`,10,y); y+=6;
+    }
+    y+=4;
+  });
+  pdf.save("lista_dmx_guilleprods.pdf");
+}
+</script>
+
+</body>
+</html>
